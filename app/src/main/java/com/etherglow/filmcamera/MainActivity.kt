@@ -82,8 +82,8 @@ class MainActivity : Activity() {
         // API 24+ WebView 的 Service Worker 由 ServiceWorkerController 管理；
         // 显式挂一个不拦截的 client，避免个别 WebView 版本默认丢弃 SW 请求。
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            ServiceWorkerController.getInstance().serviceWorkerClient =
-                object : ServiceWorkerClient() {}
+            ServiceWorkerController.getInstance()
+                .setServiceWorkerClient(object : ServiceWorkerClient() {})
         }
 
         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
