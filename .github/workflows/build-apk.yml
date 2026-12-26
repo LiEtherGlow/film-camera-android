@@ -1,0 +1,54 @@
+name: Build WebView APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Point Gradle at preinstalled Android SDK
+        run: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" || true
+
+      - name: Build signed debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Publish APK as a public Release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0-${{ github.run_number }}
+          name: 胶片相机 v0.1.0 (${{ github.run_number }})
+          files: app/build/outputs/apk/debug/app-debug.apk
+          body: |
+            胶片相机 WebView 壳首个可安装 APK（debug 签名）。
+
+            启动页：https://film-camera-app-84701.app.workbuddy.host/?sharecode=2TX2CTSJ76
+            首次打开允许相机权限即可实时取景；也可点「演示取景」完整试拍。
+            照片与数字底片存在本机 WebView 站点数据（IndexedDB）中。
+
+      - name: Upload artifact (fallback)
+        uses: actions/upload-artifact@v4
+        with:
+          name: film-camera-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
